@@ -1,0 +1,8 @@
+{
+  "name": "TOYOTA NIEL AI 智慧購車中心",
+  "description": "林湧勝｜北都敦化 Toyota 專屬購車顧問。提供台灣全車系展示、三車配備差異比較、原車/精裝/影音精裝比較、圖像式配件選購、Gemini 即時搜尋 AI 智慧購車顧問、貸款與持有成本試算、PDF 型錄與 LINE 一鍵預約賞車。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

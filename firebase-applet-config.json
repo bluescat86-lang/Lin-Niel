@@ -1,0 +1,12 @@
+{
+  "projectId": "toyota-niel-ai",
+  "appId": "1:603502765642:web:f6e672c603854bc2cb68b3",
+  "apiKey": "AIzaSyCO9wyy0vkMokbNrDuJ0dY9YzLuO0O0asM",
+  "authDomain": "toyota-niel-ai.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-299e7892-2910-410c-90e2-ed3c0173e7ce",
+  "storageBucket": "toyota-niel-ai.firebasestorage.app",
+  "messagingSenderId": "603502765642",
+  "measurementId": "",
+  "oAuthClientId": "603502765642-kt3odc9finve03r9tjl8f4m82fe4f3dg.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
+}

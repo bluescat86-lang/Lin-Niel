@@ -1,0 +1,416 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connectivity check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Hardened helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPrimaryAdmin() {
+      return isVerified() && request.auth.token.email == 'bluescat86@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // Entity validation blueprints
+    function isValidVehicle(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'subtitle', 'category', 'powertrain',
+        'generation', 'modelYear', 'manufactureYear', 'dimensions', 'warranty',
+        'startingPrice', 'priceStatus', 'priceNote', 'inventoryStatus',
+        'promoNote', 'imageUrl', 'hasCustomPhoto', 'angleImages', 'colors', 'trims',
+        'packages', 'ownerFeedbackSummary', 'officialSourceLabel', 'officialSourceUrl',
+        'verificationStatus', 'lastUpdatedAt', 'lastVerifiedAt',
+        'isPublished', 'sortOrder', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'name', 'subtitle', 'category', 'powertrain',
+        'generation', 'modelYear', 'manufactureYear', 'dimensions', 'warranty',
+        'startingPrice', 'priceStatus', 'priceNote', 'inventoryStatus',
+        'promoNote', 'imageUrl', 'hasCustomPhoto', 'angleImages', 'colors', 'trims',
+        'packages', 'ownerFeedbackSummary', 'officialSourceLabel', 'officialSourceUrl',
+        'verificationStatus', 'lastUpdatedAt', 'lastVerifiedAt',
+        'isPublished', 'sortOrder', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+      && data.subtitle is string && data.subtitle.size() <= 200
+      && data.category in ['SUV', 'Sedan', 'MPV', 'EV', 'GR', 'Commercial']
+      && data.powertrain is string && data.powertrain.size() <= 80
+      && data.generation is string && data.generation.size() <= 100
+      && data.modelYear is string && data.modelYear.size() <= 60
+      && data.manufactureYear is string && data.manufactureYear.size() <= 80
+      && data.dimensions is string && data.dimensions.size() <= 200
+      && data.warranty is string && data.warranty.size() <= 240
+      && data.startingPrice is number && data.startingPrice >= 0 && data.startingPrice <= 100000000
+      && data.priceStatus in ['official', 'pending_update']
+      && data.priceNote is string && data.priceNote.size() <= 300
+      && data.inventoryStatus in ['現車可交', '接單引進', '交期請洽顧問', '暫停接單']
+      && data.promoNote is string && data.promoNote.size() <= 500
+      && data.imageUrl is string && data.imageUrl.size() <= 1000
+      && data.hasCustomPhoto is bool
+      && data.angleImages is list && data.angleImages.size() <= 10
+      && (data.angleImages.size() == 0 || data.angleImages[0] is map)
+      && data.colors is list && data.colors.size() <= 20
+      && (data.colors.size() == 0 || data.colors[0] is string)
+      && data.trims is list && data.trims.size() <= 12
+      && (data.trims.size() == 0 || data.trims[0] is map)
+      && data.packages is map
+      && data.ownerFeedbackSummary is string && data.ownerFeedbackSummary.size() <= 2000
+      && data.officialSourceLabel is string && data.officialSourceLabel.size() <= 160
+      && data.officialSourceUrl is string && data.officialSourceUrl.size() <= 500
+      && data.verificationStatus in ['verified', 'pending_review']
+      && data.lastUpdatedAt is string && data.lastUpdatedAt.size() <= 40
+      && data.lastVerifiedAt is string && data.lastVerifiedAt.size() <= 40
+      && data.isPublished is bool
+      && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000
+      && data.updatedAt == request.time;
+    }
+
+    function isValidSyncDraft(data) {
+      return data.keys().hasAll([
+        'id', 'vehicleId', 'vehicleName', 'sourceType', 'status',
+        'modelYear', 'manufactureYear', 'generation', 'startingPrice',
+        'dimensions', 'warranty', 'safetySummary', 'colors', 'trims',
+        'sourceLabel', 'sourceUrl', 'groundingUrls', 'photoChecklist',
+        'notes', 'fetchedAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'vehicleId', 'vehicleName', 'sourceType', 'status',
+        'modelYear', 'manufactureYear', 'generation', 'startingPrice',
+        'dimensions', 'warranty', 'safetySummary', 'colors', 'trims',
+        'sourceLabel', 'sourceUrl', 'groundingUrls', 'photoChecklist',
+        'notes', 'fetchedAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.vehicleId is string && data.vehicleId.size() >= 1 && data.vehicleId.size() <= 128
+      && data.vehicleName is string && data.vehicleName.size() >= 1 && data.vehicleName.size() <= 100
+      && data.sourceType in ['gemini_search', 'official_pdf']
+      && data.status in ['pending_review', 'approved', 'discarded']
+      && data.modelYear is string && data.modelYear.size() <= 60
+      && data.manufactureYear is string && data.manufactureYear.size() <= 80
+      && data.generation is string && data.generation.size() <= 100
+      && data.startingPrice is number && data.startingPrice >= 0 && data.startingPrice <= 100000000
+      && data.dimensions is string && data.dimensions.size() <= 200
+      && data.warranty is string && data.warranty.size() <= 240
+      && data.safetySummary is string && data.safetySummary.size() <= 400
+      && data.colors is list && data.colors.size() <= 20
+      && (data.colors.size() == 0 || data.colors[0] is string)
+      && data.trims is list && data.trims.size() <= 12
+      && (data.trims.size() == 0 || data.trims[0] is map)
+      && data.sourceLabel is string && data.sourceLabel.size() <= 160
+      && data.sourceUrl is string && data.sourceUrl.size() <= 500
+      && data.groundingUrls is list && data.groundingUrls.size() <= 15
+      && (data.groundingUrls.size() == 0 || data.groundingUrls[0] is string)
+      && data.photoChecklist is list && data.photoChecklist.size() <= 15
+      && (data.photoChecklist.size() == 0 || data.photoChecklist[0] is string)
+      && data.notes is string && data.notes.size() <= 2000
+      && data.fetchedAt is string && data.fetchedAt.size() <= 40
+      && data.updatedAt == request.time;
+    }
+
+    function isValidSyncSchedule(data) {
+      return data.keys().hasAll([
+        'id', 'enabled', 'cadence', 'lastRunAt', 'lastRunStatus', 'checkedCount', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'enabled', 'cadence', 'lastRunAt', 'lastRunStatus', 'checkedCount', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.enabled is bool
+      && data.cadence in ['daily', 'weekly', 'manual_only']
+      && data.lastRunAt is string && data.lastRunAt.size() <= 60
+      && data.lastRunStatus is string && data.lastRunStatus.size() <= 300
+      && data.checkedCount is int && data.checkedCount >= 0 && data.checkedCount <= 100000
+      && data.updatedAt == request.time;
+    }
+
+    function isValidAccessory(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'category', 'price', 'description',
+        'compatibleModels', 'imageUrl', 'packageTier', 'isPublished', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'name', 'category', 'price', 'description',
+        'compatibleModels', 'imageUrl', 'packageTier', 'isPublished', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.category in ['安全科技', '影音導航', '外觀空力', '內裝防護', '充電與便利']
+      && data.price is number && data.price >= 0 && data.price <= 5000000
+      && data.description is string && data.description.size() <= 600
+      && data.compatibleModels is list && data.compatibleModels.size() <= 30
+      && (data.compatibleModels.size() == 0 || data.compatibleModels[0] is string)
+      && data.imageUrl is string && data.imageUrl.size() <= 1000
+      && data.packageTier in ['精裝版', '影音精裝版', '單選配件']
+      && data.isPublished is bool
+      && data.updatedAt == request.time;
+    }
+
+    function isValidCatalog(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'vehicleId', 'vehicleName', 'modelYear', 'fileUrl',
+        'fileSizeLabel', 'summaryText', 'verificationStatus', 'isPublished', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'title', 'vehicleId', 'vehicleName', 'modelYear', 'fileUrl',
+        'fileSizeLabel', 'summaryText', 'verificationStatus', 'isPublished', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+      && data.vehicleId is string && data.vehicleId.size() <= 128
+      && data.vehicleName is string && data.vehicleName.size() <= 100
+      && data.modelYear is string && data.modelYear.size() <= 60
+      && data.fileUrl is string && data.fileUrl.size() >= 1 && data.fileUrl.size() <= 1000
+      && data.fileSizeLabel is string && data.fileSizeLabel.size() <= 40
+      && data.summaryText is string && data.summaryText.size() <= 8000
+      && data.verificationStatus in ['verified', 'pending_review']
+      && data.isPublished is bool
+      && data.updatedAt == request.time;
+    }
+
+    function isValidKnowledgeDoc(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'category', 'content', 'sourceLabel',
+        'sourceUrl', 'isPublished', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'title', 'category', 'content', 'sourceLabel',
+        'sourceUrl', 'isPublished', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+      && data.category in ['台灣原廠規配', '促銷與交期', '跨品牌比較實務', '保養與養車成本', '型錄摘要']
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 15000
+      && data.sourceLabel is string && data.sourceLabel.size() <= 120
+      && data.sourceUrl is string && data.sourceUrl.size() <= 500
+      && data.isPublished is bool
+      && data.updatedAt == request.time;
+    }
+
+    function isValidLeadCreate(data) {
+      return data.keys().hasAll([
+        'id', 'customerName', 'phone', 'lineId', 'inquiryType',
+        'vehicleName', 'trimName', 'preferredDate', 'notes', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'customerName', 'phone', 'lineId', 'inquiryType',
+        'vehicleName', 'trimName', 'preferredDate', 'notes', 'status', 'createdAt'
+      ])
+      && isValidId(data.id)
+      && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+      && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30
+      && data.lineId is string && data.lineId.size() <= 60
+      && data.inquiryType in ['預約賞車試乘', '精準報價詢價', '貸款方案評估', '配件選購諮詢']
+      && data.vehicleName is string && data.vehicleName.size() <= 100
+      && data.trimName is string && data.trimName.size() <= 100
+      && data.preferredDate is string && data.preferredDate.size() <= 40
+      && data.notes is string && data.notes.size() <= 1000
+      && data.status == 'new'
+      && data.createdAt == request.time;
+    }
+
+    function isValidLeadUpdate(data) {
+      return data.keys().hasAll([
+        'id', 'customerName', 'phone', 'lineId', 'inquiryType',
+        'vehicleName', 'trimName', 'preferredDate', 'notes', 'status', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'id', 'customerName', 'phone', 'lineId', 'inquiryType',
+        'vehicleName', 'trimName', 'preferredDate', 'notes', 'status', 'createdAt'
+      ])
+      && data.id == existing().id
+      && data.customerName == existing().customerName
+      && data.phone == existing().phone
+      && data.createdAt == existing().createdAt
+      && data.status in ['new', 'contacted', 'completed']
+      && data.notes is string && data.notes.size() <= 1000;
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.uid == uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role == 'admin'
+        && data.createdAt == request.time;
+    }
+
+    function isValidSiteSetting(data) {
+      return data.keys().hasAll([
+        'id', 'advisorName', 'advisorEnglish', 'branch', 'phone',
+        'lineId', 'lineUrl', 'messengerUrl', 'portraitUrl', 'bioHeadline',
+        'bioSummary', 'careerHistory', 'isPublished', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'advisorName', 'advisorEnglish', 'branch', 'phone',
+        'lineId', 'lineUrl', 'messengerUrl', 'portraitUrl', 'bioHeadline',
+        'bioSummary', 'careerHistory', 'isPublished', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.advisorName is string && data.advisorName.size() >= 1 && data.advisorName.size() <= 60
+      && data.advisorEnglish is string && data.advisorEnglish.size() <= 60
+      && data.branch is string && data.branch.size() <= 100
+      && data.phone is string && data.phone.size() <= 30
+      && data.lineId is string && data.lineId.size() <= 60
+      && data.lineUrl is string && data.lineUrl.size() <= 300
+      && data.messengerUrl is string && data.messengerUrl.size() <= 300
+      && data.portraitUrl is string && data.portraitUrl.size() <= 1000
+      && data.bioHeadline is string && data.bioHeadline.size() <= 160
+      && data.bioSummary is string && data.bioSummary.size() <= 800
+      && data.careerHistory is list && data.careerHistory.size() <= 10
+      && (data.careerHistory.size() == 0 || data.careerHistory[0] is map)
+      && data.isPublished is bool
+      && data.updatedAt == request.time;
+    }
+
+    function isValidCloudMedia(data) {
+      return data.keys().hasAll([
+        'id', 'fileName', 'mimeType', 'base64Data', 'chunkCount', 'byteSize', 'isPublished', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'fileName', 'mimeType', 'base64Data', 'chunkCount', 'byteSize', 'isPublished', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+      && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'application/octet-stream']
+      && data.base64Data is string && data.base64Data.size() <= 750000
+      && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 45
+      && data.byteSize is int && data.byteSize >= 1 && data.byteSize <= 16000000
+      && data.isPublished is bool
+      && data.updatedAt == request.time;
+    }
+
+    function isValidAiControl(data) {
+      return data.keys().hasAll([
+        'id', 'aiManualPaused', 'monthlyAlertThreshold', 'updatedBy', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'aiManualPaused', 'monthlyAlertThreshold', 'updatedBy', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.aiManualPaused is bool
+      && data.monthlyAlertThreshold is int && data.monthlyAlertThreshold >= 10 && data.monthlyAlertThreshold <= 50000
+      && data.updatedBy is string && data.updatedBy.size() <= 200
+      && data.updatedAt == request.time;
+    }
+
+    // Collection: vehicles (only published & verified docs visible publicly)
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isPrimaryAdmin();
+      allow create: if isValidId(vehicleId) && isValidVehicle(incoming()) && incoming().id == vehicleId && isAdmin();
+      allow update: if isValidId(vehicleId) && isValidVehicle(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(vehicleId) && isAdmin();
+    }
+
+    // Collection: vehicle_sync_drafts (strictly admin-only staging queue; never auto-published)
+    match /vehicle_sync_drafts/{draftId} {
+      allow get: if isValidId(draftId) && isAdmin();
+      allow list: if isPrimaryAdmin();
+      allow create: if isValidId(draftId) && isValidSyncDraft(incoming()) && incoming().id == draftId && isAdmin();
+      allow update: if isValidId(draftId) && isValidSyncDraft(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(draftId) && isAdmin();
+    }
+
+    // Collection: sync_schedules (admin-only periodic check configuration)
+    match /sync_schedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && isAdmin();
+      allow list: if isPrimaryAdmin();
+      allow create: if isValidId(scheduleId) && isValidSyncSchedule(incoming()) && incoming().id == scheduleId && isAdmin();
+      allow update: if isValidId(scheduleId) && isValidSyncSchedule(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(scheduleId) && isAdmin();
+    }
+
+    // Collection: accessories
+    match /accessories/{accessoryId} {
+      allow get: if isValidId(accessoryId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isPrimaryAdmin();
+      allow create: if isValidId(accessoryId) && isValidAccessory(incoming()) && incoming().id == accessoryId && isAdmin();
+      allow update: if isValidId(accessoryId) && isValidAccessory(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(accessoryId) && isAdmin();
+    }
+
+    // Collection: catalogs
+    match /catalogs/{catalogId} {
+      allow get: if isValidId(catalogId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isPrimaryAdmin();
+      allow create: if isValidId(catalogId) && isValidCatalog(incoming()) && incoming().id == catalogId && isAdmin();
+      allow update: if isValidId(catalogId) && isValidCatalog(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(catalogId) && isAdmin();
+    }
+
+    // Collection: knowledge_base
+    match /knowledge_base/{docId} {
+      allow get: if isValidId(docId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isPrimaryAdmin();
+      allow create: if isValidId(docId) && isValidKnowledgeDoc(incoming()) && incoming().id == docId && isAdmin();
+      allow update: if isValidId(docId) && isValidKnowledgeDoc(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // Collection: leads (PII isolated to Admin for read/update/delete)
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isAdmin();
+      allow list: if isPrimaryAdmin();
+      allow create: if isValidId(leadId) && isValidLeadCreate(incoming()) && incoming().id == leadId;
+      allow update: if isValidId(leadId) && isValidLeadUpdate(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+      allow delete: if isValidId(leadId) && isAdmin();
+    }
+
+    // Collection: admins
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerified() && (request.auth.uid == uid || isPrimaryAdmin());
+      allow list: if isPrimaryAdmin();
+      allow create: if isValidId(uid) && isValidAdminUser(incoming(), uid) && isPrimaryAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isPrimaryAdmin() && request.auth.uid != uid;
+    }
+
+    // Collection: site_settings
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isPrimaryAdmin();
+      allow create: if isValidId(settingId) && isValidSiteSetting(incoming()) && incoming().id == settingId && isAdmin();
+      allow update: if isValidId(settingId) && isValidSiteSetting(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Collection: cloud_media (permanent cloud-persisted images & chunked PDFs; get by ID only, admin-only write)
+    match /cloud_media/{mediaId} {
+      allow get: if isValidId(mediaId) && (existing().isPublished == true || isAdmin());
+      allow list: if isPrimaryAdmin();
+      allow create: if isValidId(mediaId) && isValidCloudMedia(incoming()) && incoming().id == mediaId && isAdmin();
+      allow update: if isValidId(mediaId) && isValidCloudMedia(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    // Collection: ai_controls (persistent AI kill-switch and monthly cost alert threshold)
+    match /ai_controls/{controlId} {
+      allow get: if isValidId(controlId) && (controlId == 'global' || isAdmin());
+      allow list: if isPrimaryAdmin();
+      allow create: if isValidId(controlId) && isValidAiControl(incoming()) && incoming().id == controlId && isAdmin();
+      allow update: if isValidId(controlId) && isValidAiControl(incoming()) && incoming().id == existing().id && isAdmin();
+      allow delete: if isValidId(controlId) && isAdmin();
+    }
+  }
+}

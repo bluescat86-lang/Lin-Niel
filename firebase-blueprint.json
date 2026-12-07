@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Toyota Taiwan lineup model with trims, 5-angle verified image bindings, separate modelYear/manufactureYear, dimensions, warranty, and verification metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["SUV", "Sedan", "MPV", "EV", "GR", "Commercial"] },
+        "powertrain": { "type": "string", "maxLength": 80 },
+        "generation": { "type": "string", "maxLength": 100 },
+        "modelYear": { "type": "string", "maxLength": 60 },
+        "manufactureYear": { "type": "string", "maxLength": 80 },
+        "dimensions": { "type": "string", "maxLength": 200 },
+        "warranty": { "type": "string", "maxLength": 240 },
+        "startingPrice": { "type": "number" },
+        "priceStatus": { "type": "string", "enum": ["official", "pending_update"] },
+        "priceNote": { "type": "string", "maxLength": 300 },
+        "inventoryStatus": { "type": "string", "enum": ["現車可交", "接單引進", "交期請洽顧問", "暫停接單"] },
+        "promoNote": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "hasCustomPhoto": { "type": "boolean" },
+        "angleImages": { "type": "array" },
+        "colors": { "type": "array" },
+        "trims": { "type": "array" },
+        "packages": { "type": "object" },
+        "ownerFeedbackSummary": { "type": "string", "maxLength": 2000 },
+        "officialSourceLabel": { "type": "string", "maxLength": 160 },
+        "officialSourceUrl": { "type": "string", "maxLength": 500 },
+        "verificationStatus": { "type": "string", "enum": ["verified", "pending_review"] },
+        "lastUpdatedAt": { "type": "string", "maxLength": 40 },
+        "lastVerifiedAt": { "type": "string", "maxLength": 40 },
+        "isPublished": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "name", "subtitle", "category", "powertrain",
+        "generation", "modelYear", "manufactureYear", "dimensions", "warranty",
+        "startingPrice", "priceStatus", "priceNote", "inventoryStatus",
+        "promoNote", "imageUrl", "hasCustomPhoto", "angleImages", "colors", "trims",
+        "packages", "ownerFeedbackSummary", "officialSourceLabel", "officialSourceUrl",
+        "verificationStatus", "lastUpdatedAt", "lastVerifiedAt",
+        "isPublished", "sortOrder", "updatedAt"
+      ]
+    },
+    "VehicleSyncDraft": {
+      "title": "VehicleSyncDraft",
+      "description": "Unpublished staging record from Gemini Google Search sync or PDF catalog extraction awaiting admin verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "vehicleName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "sourceType": { "type": "string", "enum": ["gemini_search", "official_pdf"] },
+        "status": { "type": "string", "enum": ["pending_review", "approved", "discarded"] },
+        "modelYear": { "type": "string", "maxLength": 60 },
+        "manufactureYear": { "type": "string", "maxLength": 80 },
+        "generation": { "type": "string", "maxLength": 100 },
+        "startingPrice": { "type": "number" },
+        "dimensions": { "type": "string", "maxLength": 200 },
+        "warranty": { "type": "string", "maxLength": 240 },
+        "safetySummary": { "type": "string", "maxLength": 400 },
+        "colors": { "type": "array" },
+        "trims": { "type": "array" },
+        "sourceLabel": { "type": "string", "maxLength": 160 },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "groundingUrls": { "type": "array" },
+        "photoChecklist": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "fetchedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "vehicleId", "vehicleName", "sourceType", "status",
+        "modelYear", "manufactureYear", "generation", "startingPrice",
+        "dimensions", "warranty", "safetySummary", "colors", "trims",
+        "sourceLabel", "sourceUrl", "groundingUrls", "photoChecklist",
+        "notes", "fetchedAt", "updatedAt"
+      ]
+    },
+    "SyncSchedule": {
+      "title": "SyncSchedule",
+      "description": "Periodic official spec verification cadence and execution status managed by admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enabled": { "type": "boolean" },
+        "cadence": { "type": "string", "enum": ["daily", "weekly", "manual_only"] },
+        "lastRunAt": { "type": "string", "maxLength": 60 },
+        "lastRunStatus": { "type": "string", "maxLength": 300 },
+        "checkedCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "enabled", "cadence", "lastRunAt", "lastRunStatus", "checkedCount", "updatedAt"]
+    },
+    "Accessory": {
+      "title": "Accessory",
+      "description": "Toyota genuine and dealer-installed vehicle accessories for visual configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["安全科技", "影音導航", "外觀空力", "內裝防護", "充電與便利"] },
+        "price": { "type": "number" },
+        "description": { "type": "string", "maxLength": 600 },
+        "compatibleModels": { "type": "array" },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "packageTier": { "type": "string", "enum": ["精裝版", "影音精裝版", "單選配件"] },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "name", "category", "price", "description",
+        "compatibleModels", "imageUrl", "packageTier", "isPublished", "updatedAt"
+      ]
+    },
+    "Catalog": {
+      "title": "Catalog",
+      "description": "Uploaded or official PDF electronic vehicle brochure metadata with verification status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "vehicleName": { "type": "string", "maxLength": 100 },
+        "modelYear": { "type": "string", "maxLength": 60 },
+        "fileUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "fileSizeLabel": { "type": "string", "maxLength": 40 },
+        "summaryText": { "type": "string", "maxLength": 8000 },
+        "verificationStatus": { "type": "string", "enum": ["verified", "pending_review"] },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "vehicleId", "vehicleName", "modelYear", "fileUrl",
+        "fileSizeLabel", "summaryText", "verificationStatus", "isPublished", "updatedAt"
+      ]
+    },
+    "KnowledgeDoc": {
+      "title": "KnowledgeDoc",
+      "description": "AI-retrievable curated Toyota Taiwan specification, comparison, and ownership cost knowledge entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "category": { "type": "string", "enum": ["台灣原廠規配", "促銷與交期", "跨品牌比較實務", "保養與養車成本", "型錄摘要"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 15000 },
+        "sourceLabel": { "type": "string", "maxLength": 120 },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "category", "content", "sourceLabel",
+        "sourceUrl", "isPublished", "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Customer test drive, quote, or consultation inquiry submitted to consultant Niel Lin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "lineId": { "type": "string", "maxLength": 60 },
+        "inquiryType": { "type": "string", "enum": ["預約賞車試乘", "精準報價詢價", "貸款方案評估", "配件選購諮詢"] },
+        "vehicleName": { "type": "string", "maxLength": 100 },
+        "trimName": { "type": "string", "maxLength": 100 },
+        "preferredDate": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "customerName", "phone", "lineId", "inquiryType",
+        "vehicleName", "trimName", "preferredDate", "notes", "status", "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized dealership administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "SiteSetting": {
+      "title": "SiteSetting",
+      "description": "Consultant portrait, career profile, and direct contact configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "advisorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "advisorEnglish": { "type": "string", "maxLength": 60 },
+        "branch": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "lineId": { "type": "string", "maxLength": 60 },
+        "lineUrl": { "type": "string", "maxLength": 300 },
+        "messengerUrl": { "type": "string", "maxLength": 300 },
+        "portraitUrl": { "type": "string", "maxLength": 1000 },
+        "bioHeadline": { "type": "string", "maxLength": 160 },
+        "bioSummary": { "type": "string", "maxLength": 800 },
+        "careerHistory": { "type": "array" },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "advisorName", "advisorEnglish", "branch", "phone",
+        "lineId", "lineUrl", "messengerUrl", "portraitUrl", "bioHeadline",
+        "bioSummary", "careerHistory", "isPublished", "updatedAt"
+      ]
+    },
+    "CloudMedia": {
+      "title": "CloudMedia",
+      "description": "Permanent Firestore-persisted verified vehicle photos, advisor portraits, and chunked official PDF catalogs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf", "application/octet-stream"] },
+        "base64Data": { "type": "string", "maxLength": 750000 },
+        "chunkCount": { "type": "integer" },
+        "byteSize": { "type": "integer" },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fileName", "mimeType", "base64Data", "chunkCount", "byteSize", "isPublished", "updatedAt"]
+    },
+    "AiControl": {
+      "title": "AiControl",
+      "description": "Persistent AI kill-switch and monthly usage alert threshold controlled by admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "aiManualPaused": { "type": "boolean" },
+        "monthlyAlertThreshold": { "type": "integer" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "aiManualPaused", "monthlyAlertThreshold", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Published Toyota Taiwan vehicle catalog and admin-managed pricing/inventory/5-angle photos."
+    },
+    "/vehicle_sync_drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/VehicleSyncDraft" },
+      "description": "Unverified staging drafts from Gemini Search sync or PDF catalog extraction awaiting admin approval."
+    },
+    "/sync_schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/SyncSchedule" },
+      "description": "Periodic official spec verification cadence and run history managed by admin."
+    },
+    "/accessories/{accessoryId}": {
+      "schema": { "$ref": "#/entities/Accessory" },
+      "description": "Visual automotive accessories catalog."
+    },
+    "/catalogs/{catalogId}": {
+      "schema": { "$ref": "#/entities/Catalog" },
+      "description": "PDF electronic vehicle brochures."
+    },
+    "/knowledge_base/{docId}": {
+      "schema": { "$ref": "#/entities/KnowledgeDoc" },
+      "description": "AI-retrievable dealer and official specification knowledge documents."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Private customer inquiries and test-drive appointments (admin-only read/update)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrators list."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSetting" },
+      "description": "Publicly readable consultant profile and portrait settings managed by admin."
+    },
+    "/cloud_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/CloudMedia" },
+      "description": "Permanent cloud media store for verified vehicle images, consultant portraits, and chunked PDF brochures."
+    },
+    "/ai_controls/{controlId}": {
+      "schema": { "$ref": "#/entities/AiControl" },
+      "description": "Persistent live AI kill switch and monthly usage alert threshold."
+    }
+  }
+}

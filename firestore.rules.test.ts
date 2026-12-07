@@ -1,0 +1,111 @@
+/**
+ * Firestore Security Rules Specification Tests (Dirty Dozen)
+ * Run with @firebase/rules-unit-testing against the Firebase Emulator Suite.
+ */
+export const dirtyDozenPayloads = [
+  {
+    id: 1,
+    name: 'Unauthenticated write to /vehicles/rav4',
+    expected: 'PERMISSION_DENIED',
+    path: 'vehicles/rav4',
+    auth: null,
+  },
+  {
+    id: 2,
+    name: 'Non-admin write to /vehicles/rav4',
+    expected: 'PERMISSION_DENIED',
+    path: 'vehicles/rav4',
+    auth: { uid: 'user-1', email: 'visitor@example.com', email_verified: true },
+  },
+  {
+    id: 3,
+    name: 'Unverified admin email spoof',
+    expected: 'PERMISSION_DENIED',
+    path: 'vehicles/rav4',
+    auth: { uid: 'spoof-1', email: 'bluescat86@gmail.com', email_verified: false },
+  },
+  {
+    id: 4,
+    name: 'Shadow field injection on /vehicles/rav4',
+    expected: 'PERMISSION_DENIED',
+    path: 'vehicles/rav4',
+    payloadExtra: { isSecretAdminOverride: true },
+  },
+  {
+    id: 5,
+    name: 'Oversized document ID poisoning',
+    expected: 'PERMISSION_DENIED',
+    path: `vehicles/${'a'.repeat(200)}`,
+  },
+  {
+    id: 6,
+    name: 'Type poisoning on startingPrice',
+    expected: 'PERMISSION_DENIED',
+    path: 'vehicles/rav4',
+    payloadOverride: { startingPrice: 'free' },
+  },
+  {
+    id: 7,
+    name: 'Unauthenticated read on /leads PII collection',
+    expected: 'PERMISSION_DENIED',
+    path: 'leads/lead-1',
+    auth: null,
+  },
+  {
+    id: 8,
+    name: 'Non-admin read on /leads/lead-1',
+    expected: 'PERMISSION_DENIED',
+    path: 'leads/lead-1',
+    auth: { uid: 'user-2', email: 'other@example.com', email_verified: true },
+  },
+  {
+    id: 9,
+    name: 'Lead create with terminal status shortcut',
+    expected: 'PERMISSION_DENIED',
+    path: 'leads/lead-2',
+    payloadOverride: { status: 'completed' },
+  },
+  {
+    id: 10,
+    name: 'Lead create with spoofed client timestamp',
+    expected: 'PERMISSION_DENIED',
+    path: 'leads/lead-3',
+    payloadOverride: { createdAt: '2020-01-01T00:00:00Z' },
+  },
+  {
+    id: 11,
+    name: 'Privilege escalation into /admins',
+    expected: 'PERMISSION_DENIED',
+    path: 'admins/attacker',
+    auth: { uid: 'attacker', email: 'attacker@example.com', email_verified: true },
+  },
+  {
+    id: 12,
+    name: 'Unpublished draft listing by non-admin',
+    expected: 'PERMISSION_DENIED',
+    path: 'vehicles',
+    query: { isPublished: false },
+    auth: null,
+  },
+  {
+    id: 13,
+    name: 'Public list query on /cloud_media',
+    expected: 'PERMISSION_DENIED',
+    path: 'cloud_media',
+    auth: null,
+  },
+  {
+    id: 14,
+    name: 'Non-admin write to /cloud_media/media-1',
+    expected: 'PERMISSION_DENIED',
+    path: 'cloud_media/media-1',
+    auth: { uid: 'user-3', email: 'visitor@example.com', email_verified: true },
+  },
+  {
+    id: 15,
+    name: 'Non-admin write to /ai_controls/global',
+    expected: 'PERMISSION_DENIED',
+    path: 'ai_controls/global',
+    auth: { uid: 'user-3', email: 'visitor@example.com', email_verified: true },
+  },
+];
